@@ -1,0 +1,60 @@
+plugins {
+    id 'com.gradleup.shadow'
+}
+
+architectury {
+    platformSetupLoomIde()
+    neoForge()
+}
+
+loom {
+    accessWidenerPath = project(':common').file('src/main/resources/architectury.accessWidener')
+}
+
+configurations {
+    common {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+    compileClasspath.extendsFrom common
+    runtimeClasspath.extendsFrom common
+    developmentNeoForge.extendsFrom common
+
+    shadowBundle {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+}
+
+dependencies {
+    neoForge "net.neoforged:neoforge:${rootProject.targetNeoForgeVersion}"
+    implementation "dev.architectury:architectury-neoforge:${rootProject.targetArchitecturyApiVersion}"
+
+    common(project(path: ':common')) {
+        transitive = false
+    }
+    shadowBundle project(path: ':common', configuration: 'transformProductionNeoForge')
+}
+
+// Minecraft 26.x does not need a remapJar. The shaded jar is the distributable mod jar.
+jar {
+    archiveClassifier = 'dev'
+}
+
+shadowJar {
+    configurations = [project.configurations.shadowBundle]
+    archiveClassifier = null
+}
+
+assemble.dependsOn shadowJar
+
+configurations {
+    apiElements {
+        outgoing.artifacts.clear()
+        outgoing.artifact(shadowJar)
+    }
+    runtimeElements {
+        outgoing.artifacts.clear()
+        outgoing.artifact(shadowJar)
+    }
+}

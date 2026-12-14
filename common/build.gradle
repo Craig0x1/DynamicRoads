@@ -1,0 +1,27 @@
+sourceSets.main.java.srcDir("src/${rootProject.targetMinecraftVersion}/java")
+
+architectury {
+    common rootProject.enabled_platforms.split(',')
+}
+
+loom {
+    accessWidenerPath = file('src/main/resources/architectury.accessWidener')
+}
+
+dependencies {
+    // Compile-time only: Minecraft client classes carry Fabric environment annotations.
+    // Common production classes contain no loader imports or runtime loader dependency.
+    compileOnly "net.fabricmc:fabric-loader:${rootProject.targetFabricLoaderVersion}"
+
+    implementation "dev.architectury:architectury:${rootProject.targetArchitecturyApiVersion}"
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+repositories {
+    mavenCentral()
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}

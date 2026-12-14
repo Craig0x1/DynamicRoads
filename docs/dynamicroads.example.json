@@ -1,0 +1,31 @@
+{
+  "configVersion": 10,
+  "enabled": true,
+  "guaranteeTownConnections": true,
+  "retrofitLoadedChunks": false,
+  "discoveryIntervalTicks": 200,
+  "discoveryRadiusChunks": 96,
+  "predictionRadiusChunks": 64,
+  "minimumTownDegree": 1,
+  "maximumTownConnectionBlocks": 800,
+  "macroStepBlocks": 6,
+  "maxPathExpansions": 300000,
+  "terrainRouteMaximumDistanceBlocks": 2048,
+  "maxConcurrentPathJobs": 2,
+  "roadWidth": 4,
+  "bridgeRailSpacing": 4,
+  "smallRiverMaximumDepth": 3,
+  "bridgeMaximumDepth": 128,
+  "islandBridgeMinimumGapBlocks": 20,
+  "islandBridgeMaximumGapBlocks": 100,
+  "maximumOceanCrossingBlocks": 100,
+  "terrainBridgeMinimumDropBlocks": 3,
+  "terrainBridgeDescentScanBlocks": 12,
+  "maximumRoadGradeBlocks": 1,
+  "pathRetryTicks": 600,
+  "roadReuseCostMultiplier": 0.3,
+  "connectableStructureIds": [
+    "examplemod:example_town",
+    "examplemod:river_town"
+  ]
+}

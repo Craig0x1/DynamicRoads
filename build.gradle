@@ -1,0 +1,135 @@
+plugins {
+    // Minecraft 26.x is unobfuscated. Architectury requires its no-remap Loom plugin.
+    id 'dev.architectury.loom-no-remap' version '1.17-SNAPSHOT' apply false
+    id 'architectury-plugin' version '3.5-SNAPSHOT'
+    id 'com.gradleup.shadow' version '9.4.3' apply false
+}
+
+/*
+ * One source tree, two supported game lanes. Select the older lane from the command line:
+ *
+ *   ./gradlew build -Pminecraft_version=26.3
+ *
+ * The default in gradle.properties is 26.4. The loader and API coordinates must move as a
+ * set, so they are resolved here instead of being independently overridden.
+ */
+def requestedMinecraftVersion = providers.gradleProperty('minecraft_version').getOrElse('26.4')
+def supportedVersions = [
+        '26.3': [
+                architecturyApi        : '22.0.5',
+                architecturyApiMinimum: '22.0.5',
+                fabricLoader          : '0.19.5',
+                fabricApi             : '0.160.5+26.3',
+                neoforge              : '26.3.0.48-beta',
+                neoforgeLoaderMajor   : '1',
+                javaVersion           : 25
+        ],
+        '26.4': [
+                architecturyApi        : '23.1.2',
+                architecturyApiMinimum: '23.1.2',
+                fabricLoader          : '0.20.1',
+                fabricApi             : '0.169.2+26.4',
+                neoforge              : '26.4.0.16-beta',
+                neoforgeLoaderMajor   : '1',
+                javaVersion           : 25
+        ]
+]
+
+def selectedVersions = supportedVersions[requestedMinecraftVersion]
+if (selectedVersions == null) {
+    throw new GradleException(
+            "Unsupported Minecraft version '${requestedMinecraftVersion}'. " +
+                    "Supported versions: ${supportedVersions.keySet().join(', ')}"
+    )
+}
+
+ext {
+    targetMinecraftVersion = requestedMinecraftVersion
+    targetArchitecturyApiVersion = selectedVersions.architecturyApi
+    targetArchitecturyApiMinimumVersion = selectedVersions.architecturyApiMinimum
+    targetFabricLoaderVersion = selectedVersions.fabricLoader
+    targetFabricApiVersion = selectedVersions.fabricApi
+    targetNeoForgeVersion = selectedVersions.neoforge
+    targetNeoForgeLoaderMajor = selectedVersions.neoforgeLoaderMajor
+    targetJavaVersion = selectedVersions.javaVersion
+}
+
+architectury {
+    minecraft = requestedMinecraftVersion
+}
+
+allprojects {
+    group = rootProject.maven_group
+    version = rootProject.mod_version
+}
+
+subprojects {
+    apply plugin: 'dev.architectury.loom-no-remap'
+    apply plugin: 'architectury-plugin'
+    apply plugin: 'maven-publish'
+
+    base {
+        archivesName = "${rootProject.archives_name}-${project.name}"
+    }
+
+    repositories {
+        maven {
+            name = 'NeoForged'
+            url = 'https://maven.neoforged.net/releases'
+        }
+    }
+
+    dependencies {
+        // Minecraft 26.x ships unobfuscated names, so Mojang mappings are used directly and
+        // no mappings dependency is declared in loom-no-remap mode.
+        minecraft "net.minecraft:minecraft:${rootProject.targetMinecraftVersion}"
+    }
+
+    java {
+        withSourcesJar()
+        sourceCompatibility = JavaVersion.VERSION_25
+        targetCompatibility = JavaVersion.VERSION_25
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = rootProject.targetJavaVersion
+    }
+
+    tasks.withType(ProcessResources).configureEach {
+        inputs.property('version', project.version)
+        inputs.property('minecraftVersion', rootProject.targetMinecraftVersion)
+        inputs.property('architecturyApiVersion', rootProject.targetArchitecturyApiMinimumVersion)
+        inputs.property('fabricLoaderVersion', rootProject.targetFabricLoaderVersion)
+        inputs.property('neoforgeVersion', rootProject.targetNeoForgeVersion)
+        inputs.property('neoforgeLoaderMajor', rootProject.targetNeoForgeLoaderMajor)
+
+        filesMatching('fabric.mod.json') {
+            expand(
+                    version: inputs.properties.version,
+                    minecraft_version: inputs.properties.minecraftVersion,
+                    architectury_api_version: inputs.properties.architecturyApiVersion,
+                    fabric_loader_version: inputs.properties.fabricLoaderVersion
+            )
+        }
+
+        filesMatching('META-INF/neoforge.mods.toml') {
+            expand(
+                    version: inputs.properties.version,
+                    minecraft_version: inputs.properties.minecraftVersion,
+                    architectury_api_version: inputs.properties.architecturyApiVersion,
+                    neoforge_version: inputs.properties.neoforgeVersion,
+                    neoforge_loader_major: inputs.properties.neoforgeLoaderMajor
+            )
+        }
+    }
+
+    publishing {
+        publications {
+            mavenJava(MavenPublication) {
+                artifactId = base.archivesName.get()
+                from components.java
+            }
+        }
+    }
+}

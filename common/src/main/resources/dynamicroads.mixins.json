@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "com.dynamicroads.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "minVersion": "0.8",
+  "client": [],
+  "mixins": [
+    "ServerLevelStructureStartMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
